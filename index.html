@@ -318,6 +318,8 @@ button{font-family:inherit;cursor:pointer}
 @media (max-width:640px){.player{aspect-ratio:4/3}.play{top:38%;width:60px;height:60px}.ptitle{max-width:100%;font-size:16px}}
 .pwatch{position:absolute;right:clamp(16px,3vw,26px);bottom:clamp(16px,3vw,26px);font-weight:700;font-size:15px;padding:8px 16px;border-radius:99px;background:rgba(0,0,0,.35)}
 .pnote{margin-top:12px;font-size:14.5px;color:var(--muted)}
+.vframe{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .reader{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:22px;border-radius:16px;background:var(--chip);color:var(--ink);text-decoration:none}
 .reader .rico{width:56px;height:56px;border-radius:14px;background:var(--surface);display:grid;place-items:center;color:var(--brand-text)}
 .reader .rico svg{width:28px;height:28px}
@@ -774,6 +776,16 @@ function courseLanding(m){
     </aside></div></div></section>`;
 }
 
+function embedSrc(href){
+  try { const u = new URL(href), base = 'https://www.youtube-nocookie.com/embed/';
+    const ok = /^[\w-]+$/, short = u.hostname === 'youtu.be';
+    if (!short && !/(^|\.)youtube\.com$/.test(u.hostname)) return '';
+    const v = short ? u.pathname.slice(1) : u.searchParams.get('v'), list = u.searchParams.get('list');
+    if (v && ok.test(v)) return base + v + '?rel=0';
+    if (list && ok.test(list)) return base + 'videoseries?list=' + list;
+  } catch(e){}
+  return '';
+}
 function lessonBody(m, L){
   if (L.kind === 'Overview') {
     const best = m.lessons.filter(l => l.group === 'best').length, back = m.lessons.length - best;
@@ -792,7 +804,10 @@ function lessonBody(m, L){
   }
   const meta = [L.prefix, L.meta].filter(Boolean).join(' · ');
   const yt = /youtube\.com|youtu\.be/.test(L.href);
-  const media = L.kind === 'Reading'
+  const src = embedSrc(L.href);
+  const media = src
+    ? `<div class="vframe"><iframe src="${esc(src)}" title="${esc(L.title)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="pnote">Watch here, then mark the lesson complete. If the video will not play, <a href="${esc(L.href)}" target="_blank" rel="noopener">open it on YouTube</a>.</p>`
+    : L.kind === 'Reading'
     ? `<a class="reader" href="${esc(L.href)}" target="_blank" rel="noopener"><span class="rico">${svgIcon('doc')}</span><span class="t"><b>${esc(hostOf(L.href))}</b><small>Opens in a new tab</small></span><span class="pill">Open resource</span></a>`
     : `<a class="player" href="${esc(L.href)}" target="_blank" rel="noopener" aria-label="${esc(L.title)}, opens ${yt ? 'on YouTube ' : ''}in a new tab"><span class="pk">${L.kind}</span><span class="play">${svgIcon('play').replace('fill="none"', 'fill="currentColor"')}</span><span class="ptitle">${esc(L.title)}</span><span class="pwatch">${yt ? 'Watch on YouTube' : 'Open resource'}</span></a><p class="pnote">${yt ? 'Videos open on YouTube in a new tab. Come back here to mark the lesson complete.' : 'This opens in a new tab.'}</p>`;
   return `${media}${meta ? `<p class="lmeta">${esc(meta)}</p>` : ''}${L.note ? `<div class="lnote"><b>Why this pick</b>${esc(L.note)}</div>` : ''}`;
